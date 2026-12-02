@@ -6,6 +6,7 @@ import java.util.Map;
 public class ClientDeleteTuplesOptions implements AdditionalHeadersSupplier {
     private Map<String, String> additionalHeaders;
     private String storeId;
+    private String authorizationModelId;
     private WriteRequestDeletes.OnMissingEnum onMissing;
 
     public ClientDeleteTuplesOptions additionalHeaders(Map<String, String> additionalHeaders) {
@@ -37,5 +38,17 @@ public class ClientDeleteTuplesOptions implements AdditionalHeadersSupplier {
 
     public String getStoreId() {
         return storeId;
+    }
+
+    /**
+     * Sets the authorization model ID to send with this request, instead of the one in the client configuration.
+     */
+    public ClientDeleteTuplesOptions authorizationModelId(String authorizationModelId) {
+        this.authorizationModelId = authorizationModelId;
+        return this;
+    }
+
+    public String getAuthorizationModelId() {
+        return authorizationModelId;
     }
 }

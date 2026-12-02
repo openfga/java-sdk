@@ -787,7 +787,9 @@ public class OpenFgaClient {
         var onDuplicate = options != null ? options.getOnDuplicate() : null;
         body.writes(ClientTupleKey.asWriteRequestWrites(tupleKeys, onDuplicate));
 
-        String authorizationModelId = configuration.getAuthorizationModelId();
+        String authorizationModelId = options != null && !isNullOrWhitespace(options.getAuthorizationModelId())
+                ? options.getAuthorizationModelId()
+                : configuration.getAuthorizationModelId();
         if (!isNullOrWhitespace(authorizationModelId)) {
             body.authorizationModelId(authorizationModelId);
         }
@@ -828,7 +830,9 @@ public class OpenFgaClient {
         var onMissing = options != null ? options.getOnMissing() : null;
         body.deletes(ClientTupleKeyWithoutCondition.asWriteRequestDeletes(tupleKeys, onMissing));
 
-        String authorizationModelId = configuration.getAuthorizationModelId();
+        String authorizationModelId = options != null && !isNullOrWhitespace(options.getAuthorizationModelId())
+                ? options.getAuthorizationModelId()
+                : configuration.getAuthorizationModelId();
         if (!isNullOrWhitespace(authorizationModelId)) {
             body.authorizationModelId(authorizationModelId);
         }
