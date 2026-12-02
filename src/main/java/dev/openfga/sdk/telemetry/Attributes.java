@@ -98,7 +98,8 @@ public class Attributes {
      */
     public static io.opentelemetry.api.common.Attributes prepare(
             Map<Attribute, String> attributes, Metric metric, Configuration configuration) {
-        return prepare(attributes, metric, configuration == null ? null : configuration.getTelemetryConfiguration());
+        return prepareWithTelemetryConfiguration(
+                attributes, metric, configuration == null ? null : configuration.getTelemetryConfiguration());
     }
 
     /**
@@ -110,7 +111,7 @@ public class Attributes {
      *
      * @return the prepared attributes
      */
-    public static io.opentelemetry.api.common.Attributes prepare(
+    static io.opentelemetry.api.common.Attributes prepareWithTelemetryConfiguration(
             Map<Attribute, String> attributes, Metric metric, TelemetryConfiguration telemetryConfiguration) {
         if (attributes == null
                 || attributes.isEmpty()
