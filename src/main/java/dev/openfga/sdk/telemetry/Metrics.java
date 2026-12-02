@@ -69,7 +69,8 @@ public class Metrics {
                 .build());
 
         if (value != null) {
-            counterInstance.add(value, Attributes.prepare(attributes, counter, telemetryConfiguration));
+            counterInstance.add(
+                    value, Attributes.prepareWithTelemetryConfiguration(attributes, counter, telemetryConfiguration));
         }
 
         return counterInstance;
@@ -98,7 +99,8 @@ public class Metrics {
                         .build());
 
         if (value != null) {
-            histogramInstance.record(value, Attributes.prepare(attributes, histogram, telemetryConfiguration));
+            histogramInstance.record(
+                    value, Attributes.prepareWithTelemetryConfiguration(attributes, histogram, telemetryConfiguration));
         }
 
         return histogramInstance;
