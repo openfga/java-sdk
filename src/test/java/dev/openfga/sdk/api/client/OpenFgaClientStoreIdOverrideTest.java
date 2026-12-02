@@ -13,14 +13,17 @@ import dev.openfga.sdk.api.client.model.ClientListRelationsRequest;
 import dev.openfga.sdk.api.client.model.ClientReadRequest;
 import dev.openfga.sdk.api.client.model.ClientStreamedListObjectsOptions;
 import dev.openfga.sdk.api.client.model.ClientTupleKey;
+import dev.openfga.sdk.api.client.model.ClientTupleKeyWithoutCondition;
 import dev.openfga.sdk.api.client.model.ClientWriteRequest;
 import dev.openfga.sdk.api.configuration.ClientBatchCheckOptions;
 import dev.openfga.sdk.api.configuration.ClientCheckOptions;
 import dev.openfga.sdk.api.configuration.ClientConfiguration;
+import dev.openfga.sdk.api.configuration.ClientDeleteTuplesOptions;
 import dev.openfga.sdk.api.configuration.ClientListObjectsOptions;
 import dev.openfga.sdk.api.configuration.ClientListRelationsOptions;
 import dev.openfga.sdk.api.configuration.ClientReadOptions;
 import dev.openfga.sdk.api.configuration.ClientWriteOptions;
+import dev.openfga.sdk.api.configuration.ClientWriteTuplesOptions;
 import dev.openfga.sdk.errors.FgaInvalidParameterException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,8 @@ import org.junit.jupiter.api.Test;
 class OpenFgaClientStoreIdOverrideTest {
     private static final String CONFIGURED_STORE_ID = "01YCP46JKYM8FJCQ37NMBYHE5X";
     private static final String OVERRIDE_STORE_ID = "01HVMMBCMGZNT3SED4Z17ECXCA";
+    private static final String CONFIGURED_MODEL_ID = "01GXSA8YR785C4FYS3C0RTG7B1";
+    private static final String OVERRIDE_MODEL_ID = "01GXSA8YR785C4FYS3C0RTG7B2";
 
     private String apiUrl;
 
@@ -89,8 +94,7 @@ class OpenFgaClientStoreIdOverrideTest {
 
     @Test
     void failsWithoutAConfiguredStoreOrAnOverride() throws Exception {
-        assertThrows(
-                FgaInvalidParameterException.class, () -> client(null).check(checkRequest("viewer"), null));
+        assertThrows(FgaInvalidParameterException.class, () -> client(null).check(checkRequest("viewer"), null));
     }
 
     @Test
@@ -159,5 +163,43 @@ class OpenFgaClientStoreIdOverrideTest {
                 .get();
 
         verify(1, postRequestedFor(urlPathEqualTo("/stores/" + OVERRIDE_STORE_ID + "/streamed-list-objects")));
+    }
+
+    @Test
+    void writeTuplesAndDeleteTuplesUseTheStoreAndModelFromTheOptions() throws Exception {
+        var fga = new OpenFgaClient(new ClientConfiguration()
+                .apiUrl(apiUrl)
+                .storeId(CONFIGURED_STORE_ID)
+                .authorizationModelId(CONFIGURED_MODEL_ID));
+        var tuple = new ClientTupleKey().user("user:anne").relation("viewer")._object("document:1");
+        var deleteTuple = new ClientTupleKeyWithoutCondition()
+                .user("user:anne")
+                .relation("viewer")
+                ._object("document:1");
+
+        fga.writeTuples(
+                        List.of(tuple),
+                        new ClientWriteTuplesOptions()
+                                .storeId(OVERRIDE_STORE_ID)
+                                .authorizationModelId(OVERRIDE_MODEL_ID))
+                .get();
+        fga.deleteTuples(
+                        List.of(deleteTuple),
+                        new ClientDeleteTuplesOptions()
+                                .storeId(OVERRIDE_STORE_ID)
+                                .authorizationModelId(OVERRIDE_MODEL_ID))
+                .get();
+        fga.writeTuples(List.of(tuple), new ClientWriteTuplesOptions().storeId(OVERRIDE_STORE_ID))
+                .get();
+
+        verify(
+                2,
+                postRequestedFor(urlPathEqualTo("/stores/" + OVERRIDE_STORE_ID + "/write"))
+                        .withRequestBody(matchingJsonPath("$.authorization_model_id", equalTo(OVERRIDE_MODEL_ID))));
+        verify(
+                1,
+                postRequestedFor(urlPathEqualTo("/stores/" + OVERRIDE_STORE_ID + "/write"))
+                        .withRequestBody(matchingJsonPath("$.authorization_model_id", equalTo(CONFIGURED_MODEL_ID))));
+        verify(0, postRequestedFor(urlPathEqualTo("/stores/" + CONFIGURED_STORE_ID + "/write")));
     }
 }
