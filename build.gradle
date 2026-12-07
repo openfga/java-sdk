@@ -143,6 +143,22 @@ testing {
                 }
             }
         }
+
+        fuzz(JvmTestSuite) {
+            useJUnitJupiter()
+
+            dependencies {
+                implementation project()
+                implementation 'org.assertj:assertj-core:3.27.7'
+                implementation 'com.code-intelligence:jazzer-junit:0.30.0'
+            }
+
+            sources {
+                java {
+                    srcDirs = ['src/test-fuzz/java']
+                }
+            }
+        }
     }
 }
 
@@ -180,4 +196,5 @@ tasks.register('test-integration') {
 
 tasks.named('check').configure {
     dependsOn 'spotlessCheck'
+    dependsOn testing.suites.fuzz
 }
