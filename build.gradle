@@ -157,6 +157,9 @@ testing {
                 java {
                     srcDirs = ['src/test-fuzz/java']
                 }
+                resources {
+                    srcDirs = ['src/test-fuzz/resources']
+                }
             }
         }
     }
