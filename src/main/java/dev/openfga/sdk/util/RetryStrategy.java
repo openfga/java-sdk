@@ -49,7 +49,8 @@ public class RetryStrategy {
      *
      * @param retryAfterDelay Optional delay from Retry-After header
      * @param retryCount Current retry attempt (0-based)
-     * @param minimumRetryDelay Minimum delay to enforce (only used when no Retry-After header present)
+     * @param minimumRetryDelay Minimum delay to enforce (only used when no Retry-After header present). Null uses
+     *                          the default delay; zero retries immediately.
      * @return Duration representing the delay before the next retry
      */
     public static Duration calculateRetryDelay(
@@ -64,6 +65,11 @@ public class RetryStrategy {
 
         // Otherwise, use exponential backoff with jitter, respecting minimum retry delay
         Duration baseDelay = minimumRetryDelay != null ? minimumRetryDelay : FgaConstants.DEFAULT_MIN_WAIT_IN_MS;
+        // A zero minimum delay is valid configuration and means "retry immediately". ExponentialBackoff
+        // requires a positive base delay, so return before it can reject the request.
+        if (baseDelay.isZero()) {
+            return Duration.ZERO;
+        }
         return ExponentialBackoff.calculateDelay(retryCount, baseDelay);
     }
 }
