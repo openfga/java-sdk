@@ -279,6 +279,7 @@ public class Configuration implements BaseConfiguration {
      * Sets the minimum delay to wait before retrying a failed request.
      *
      * @param minimumRetryDelay The minimum delay. Must be non-null and non-negative.
+     *                          A value of {@link Duration#ZERO} retries immediately, without waiting.
      * @return This Configuration instance for method chaining.
      * @throws IllegalArgumentException if minimumRetryDelay is null or negative.
      */

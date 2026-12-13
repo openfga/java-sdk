@@ -1,6 +1,7 @@
 package dev.openfga.sdk.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -67,6 +68,31 @@ class RetryStrategyTest {
         // For retry count 1: 2^1 * 100ms = 200ms base
         // With jitter: between 200ms and 400ms
         assertThat(result.toMillis()).isBetween(200L, 400L);
+    }
+
+    @Test
+    void calculateRetryDelay_withoutRetryAfterAndZeroMinimum_shouldRetryImmediately() {
+        // Given - zero is a valid minimumRetryDelay per Configuration
+        Optional<Duration> retryAfterDelay = Optional.empty();
+        Duration minimumRetryDelay = Duration.ZERO;
+
+        // When & Then - no delay before the retry, regardless of the retry count
+        for (int retryCount = 0; retryCount < 5; retryCount++) {
+            Duration result = RetryStrategy.calculateRetryDelay(retryAfterDelay, retryCount, minimumRetryDelay);
+            assertThat(result).isEqualTo(Duration.ZERO);
+        }
+    }
+
+    @Test
+    void calculateRetryDelay_withoutRetryAfterAndNegativeMinimum_shouldThrowException() {
+        // Given
+        Optional<Duration> retryAfterDelay = Optional.empty();
+        Duration minimumRetryDelay = Duration.ofMillis(-100);
+
+        // When & Then - negative delays remain invalid
+        assertThatThrownBy(() -> RetryStrategy.calculateRetryDelay(retryAfterDelay, 1, minimumRetryDelay))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("baseDelay cannot be negative");
     }
 
     @Test
