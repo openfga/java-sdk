@@ -741,6 +741,7 @@ var options = new ClientCheckOptions()
     .authorizationModelId("01GXSA8YR785C4FYS3C0RTG7B1")
     // You can rely on the store id set in the configuration or override it for this specific request,
     // e.g. to use one client for several stores. Every method that works on a store has this option.
+    // The model id from the configuration is still sent when you only override the store, so set it here too.
     .storeId("01YCP46JKYM8FJCQ37NMBYHE5X");
 
 var response = fgaClient.check(request, options).get();

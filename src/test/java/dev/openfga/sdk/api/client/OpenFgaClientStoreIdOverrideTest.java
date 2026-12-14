@@ -120,6 +120,24 @@ class OpenFgaClientStoreIdOverrideTest {
     }
 
     @Test
+    void nonTransactionalWriteSendsEveryChunkToTheStoreFromTheOptions() throws Exception {
+        var anne = new ClientTupleKey().user("user:anne").relation("viewer")._object("document:1");
+        var bob = new ClientTupleKey().user("user:bob").relation("viewer")._object("document:1");
+
+        client(CONFIGURED_STORE_ID)
+                .write(
+                        new ClientWriteRequest().writes(List.of(anne, bob)),
+                        new ClientWriteOptions()
+                                .disableTransactions(true)
+                                .transactionChunkSize(1)
+                                .storeId(OVERRIDE_STORE_ID))
+                .get();
+
+        verify(2, postRequestedFor(urlPathEqualTo("/stores/" + OVERRIDE_STORE_ID + "/write")));
+        verify(0, postRequestedFor(urlPathEqualTo("/stores/" + CONFIGURED_STORE_ID + "/write")));
+    }
+
+    @Test
     void listRelationsPassesTheStoreToItsChecks() throws Exception {
         client(CONFIGURED_STORE_ID)
                 .listRelations(
