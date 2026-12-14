@@ -92,7 +92,10 @@ public class ApiExecutorRequestBuilder {
     }
 
     /**
-     * Adds an HTTP header. Standard headers are managed by the SDK.
+     * Adds an HTTP header. It replaces any header of the same name the SDK would send, including the
+     * configuration's default headers, the {@code Authorization} header from the credentials and
+     * {@code Accept}/{@code Content-Type}. With an {@code Authorization} header here, no token is fetched
+     * from the credentials.
      *
      * @param key Header name
      * @param value Header value
@@ -206,7 +209,10 @@ public class ApiExecutorRequestBuilder {
             httpRequestBuilder = ApiClient.requestBuilder(method.name(), resolvedPath, configuration);
         }
 
-        apiClient.applyAuthHeader(httpRequestBuilder, configuration);
+        if (!ApiClient.hasHeader(configuration.getDefaultHeaders(), "Authorization")
+                && !ApiClient.hasHeader(headers, "Authorization")) {
+            apiClient.applyAuthHeader(httpRequestBuilder, configuration);
+        }
 
         // The configuration's default headers, then this request's headers, replace any header of the same name
         if (configuration.getDefaultHeaders() != null) {

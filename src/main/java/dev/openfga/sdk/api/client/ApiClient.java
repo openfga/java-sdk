@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -323,6 +324,23 @@ public class ApiClient {
      * @throws FgaInvalidParameterException if the configuration is invalid when lazily creating
      *                                      an {@link OAuth2Client}.
      */
+    /**
+     * Whether the headers contain a header with the given name, ignoring case.
+     *
+     * <p>Used to skip {@link #applyAuthHeader} when a request brings its own {@code Authorization} header,
+     * so the SDK doesn't fetch a client-credentials token it would throw away.
+     *
+     * @param headers the headers to look in, may be {@code null}.
+     * @param name    the header name.
+     * @return {@code true} if a header with that name is present.
+     */
+    public static boolean hasHeader(Map<String, String> headers, String name) {
+        if (headers == null) {
+            return false;
+        }
+        return headers.keySet().stream().anyMatch(name::equalsIgnoreCase);
+    }
+
     public void applyAuthHeader(HttpRequest.Builder requestBuilder, Configuration configuration)
             throws ApiException, FgaInvalidParameterException {
 

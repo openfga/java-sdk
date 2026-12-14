@@ -11,6 +11,7 @@ import dev.openfga.sdk.api.client.model.ClientListObjectsRequest;
 import dev.openfga.sdk.api.client.model.ClientStreamedListObjectsOptions;
 import dev.openfga.sdk.api.configuration.ApiToken;
 import dev.openfga.sdk.api.configuration.ClientConfiguration;
+import dev.openfga.sdk.api.configuration.ClientCredentials;
 import dev.openfga.sdk.api.configuration.ClientListStoresOptions;
 import dev.openfga.sdk.api.configuration.Credentials;
 import java.util.List;
@@ -85,9 +86,8 @@ class OpenFgaClientHeaderPrecedenceTest {
 
     @Test
     void perRequestAuthorizationReplacesCredentialsHeader() throws Exception {
-        var config = new ClientConfiguration()
-                .apiUrl(apiUrl)
-                .credentials(new Credentials(new ApiToken("configured-token")));
+        var config =
+                new ClientConfiguration().apiUrl(apiUrl).credentials(new Credentials(new ApiToken("configured-token")));
 
         new OpenFgaClient(config)
                 .listStores(new ClientListStoresOptions()
@@ -120,14 +120,57 @@ class OpenFgaClientHeaderPrecedenceTest {
     }
 
     @Test
-    void creatingClientsDoesNotRepeatDefaultHeaders() throws Exception {
-        var config = new ClientConfiguration().apiUrl(apiUrl).defaultHeaders(Map.of("X-Custom-Header", "default"));
+    void defaultHeadersDoNotLeakBetweenClientsSharingAnApiClient() throws Exception {
         var apiClient = new ApiClient();
+        new OpenFgaClient(
+                new ClientConfiguration().apiUrl(apiUrl).defaultHeaders(Map.of("X-First", "first")), apiClient);
 
-        new OpenFgaClient(config, apiClient);
-        new OpenFgaClient(config, apiClient).listStores().get();
+        new OpenFgaClient(
+                        new ClientConfiguration().apiUrl(apiUrl).defaultHeaders(Map.of("X-Second", "second")),
+                        apiClient)
+                .listStores()
+                .get();
 
-        assertEquals(List.of("default"), sent(STORES, "X-Custom-Header"));
-        assertNull(apiClient.getRequestInterceptor());
+        assertFalse(findAll(anyRequestedFor(STORES)).get(0).containsHeader("X-First"));
+        assertEquals(List.of("second"), sent(STORES, "X-Second"));
+    }
+
+    @Test
+    void apiExecutorHeaderOverridesDefaultAndCredentialsHeaders() throws Exception {
+        var config = new ClientConfiguration()
+                .apiUrl(apiUrl)
+                .credentials(new Credentials(new ApiToken("configured-token")))
+                .defaultHeaders(Map.of("X-Custom-Header", "default"));
+
+        new OpenFgaClient(config)
+                .apiExecutor()
+                .send(ApiExecutorRequestBuilder.builder(HttpMethod.GET, "/stores")
+                        .header("X-Custom-Header", "per-request")
+                        .header("Authorization", "Bearer per-request-token")
+                        .build())
+                .get();
+
+        assertEquals(List.of("per-request"), sent(STORES, "X-Custom-Header"));
+        assertEquals(List.of("Bearer per-request-token"), sent(STORES, "Authorization"));
+    }
+
+    @Test
+    void perRequestAuthorizationSkipsTheClientCredentialsTokenRequest() throws Exception {
+        stubFor(post(urlPathEqualTo("/oauth/token")).willReturn(aResponse().withStatus(500)));
+        var config = new ClientConfiguration()
+                .apiUrl(apiUrl)
+                .credentials(new Credentials(new ClientCredentials()
+                        .clientId("client")
+                        .clientSecret("secret")
+                        .apiTokenIssuer(apiUrl)
+                        .apiAudience("audience")));
+
+        new OpenFgaClient(config)
+                .listStores(new ClientListStoresOptions()
+                        .additionalHeaders(Map.of("authorization", "Bearer per-request-token")))
+                .get();
+
+        assertEquals(List.of("Bearer per-request-token"), sent(STORES, "Authorization"));
+        verify(0, postRequestedFor(urlPathEqualTo("/oauth/token")));
     }
 }

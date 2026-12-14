@@ -1281,7 +1281,9 @@ public class OpenFgaApi {
         httpRequest.header("Content-Type", "application/json");
         httpRequest.header("Accept", "application/json");
 
-        apiClient.applyAuthHeader(httpRequest, configuration);
+        if (!ApiClient.hasHeader(configuration.getDefaultHeaders(), "Authorization")) {
+            apiClient.applyAuthHeader(httpRequest, configuration);
+        }
 
         if (configuration.getUserAgent() != null) {
             httpRequest.header("User-Agent", configuration.getUserAgent());
