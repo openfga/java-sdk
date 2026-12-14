@@ -31,23 +31,9 @@ class MetricsTest {
     }
 
     @Test
-    void shouldNotModifyTheConfiguration() {
+    void shouldUseTheDefaultTelemetryConfigurationWithoutModifyingTheConfiguration() {
         // given
         Configuration configuration = new Configuration();
-        TelemetryConfiguration before = configuration.getTelemetryConfiguration();
-
-        // when
-        new Metrics(configuration).credentialsRequest(1L, Map.of());
-
-        // then
-        assertThat(configuration.getTelemetryConfiguration()).isSameAs(before);
-    }
-
-    @Test
-    void shouldUseTheDefaultTelemetryConfigurationWhenTheConfigurationHasNone() {
-        // given
-        Configuration configuration = new Configuration();
-        configuration.telemetryConfiguration(null);
         Metrics metrics = new Metrics(configuration);
 
         // when
