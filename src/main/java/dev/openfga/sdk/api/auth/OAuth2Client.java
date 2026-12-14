@@ -1,9 +1,12 @@
 package dev.openfga.sdk.api.auth;
 
+import static dev.openfga.sdk.util.StringUtil.isNullOrWhitespace;
+
 import dev.openfga.sdk.api.client.*;
 import dev.openfga.sdk.api.configuration.*;
 import dev.openfga.sdk.errors.ApiException;
 import dev.openfga.sdk.errors.FgaInvalidParameterException;
+import dev.openfga.sdk.telemetry.Attributes;
 import dev.openfga.sdk.telemetry.Telemetry;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -20,6 +23,7 @@ public class OAuth2Client {
     private final CredentialsFlowRequest authRequest;
     private final Configuration config;
     private final Telemetry telemetry;
+    private final String clientId;
 
     /**
      * Initializes a new instance of the {@link OAuth2Client} class
@@ -30,6 +34,7 @@ public class OAuth2Client {
         var clientCredentials = configuration.getCredentials().getClientCredentials();
 
         this.apiClient = apiClient;
+        this.clientId = clientCredentials.getClientId();
         this.authRequest =
                 new CredentialsFlowRequest(clientCredentials.getClientId(), clientCredentials.getClientSecret());
         this.authRequest.setAudience(clientCredentials.getApiAudience());
@@ -112,6 +117,10 @@ public class OAuth2Client {
 
         HttpRequestAttempt<CredentialsFlowResponse> attempt = new HttpRequestAttempt<>(
                 request, "exchangeToken", CredentialsFlowResponse.class, apiClient, config, telemetry);
+        if (!isNullOrWhitespace(clientId)) {
+            // The token config has no credentials, so the attempt can't pick the client id up on its own
+            attempt.addTelemetryAttribute(Attributes.FGA_CLIENT_REQUEST_CLIENT_ID, clientId);
+        }
 
         return attempt.attemptHttpRequest().thenApply(response -> {
             // Record the token request with the attributes of its HTTP request, e.g. the host and status code

@@ -438,6 +438,7 @@ class OAuth2ClientTest {
             assertEquals("issuer.fga.example", attributes.get(Attributes.HTTP_HOST));
             assertEquals("200", attributes.get(Attributes.HTTP_RESPONSE_STATUS_CODE));
             assertEquals("POST", attributes.get(Attributes.HTTP_REQUEST_METHOD));
+            assertEquals(CLIENT_ID, attributes.get(Attributes.FGA_CLIENT_REQUEST_CLIENT_ID));
         }
     }
 
