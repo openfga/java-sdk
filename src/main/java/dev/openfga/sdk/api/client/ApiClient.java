@@ -306,6 +306,23 @@ public class ApiClient {
     }
 
     /**
+     * Whether the headers contain a header with the given name, ignoring case.
+     *
+     * <p>Used to skip {@link #applyAuthHeader} when a request brings its own {@code Authorization} header,
+     * so the SDK doesn't fetch a client-credentials token it would throw away.
+     *
+     * @param headers the headers to look in, may be {@code null}.
+     * @param name    the header name.
+     * @return {@code true} if a header with that name is present.
+     */
+    public static boolean hasHeader(Map<String, String> headers, String name) {
+        if (headers == null) {
+            return false;
+        }
+        return headers.keySet().stream().anyMatch(name::equalsIgnoreCase);
+    }
+
+    /**
      * Applies the {@code Authorization: Bearer <token>} header to the request builder based on the
      * supplied configuration's {@link Credentials}. This is the single entry point for attaching
      * auth to outbound requests across the SDK — every request builder should delegate here.
@@ -324,23 +341,6 @@ public class ApiClient {
      * @throws FgaInvalidParameterException if the configuration is invalid when lazily creating
      *                                      an {@link OAuth2Client}.
      */
-    /**
-     * Whether the headers contain a header with the given name, ignoring case.
-     *
-     * <p>Used to skip {@link #applyAuthHeader} when a request brings its own {@code Authorization} header,
-     * so the SDK doesn't fetch a client-credentials token it would throw away.
-     *
-     * @param headers the headers to look in, may be {@code null}.
-     * @param name    the header name.
-     * @return {@code true} if a header with that name is present.
-     */
-    public static boolean hasHeader(Map<String, String> headers, String name) {
-        if (headers == null) {
-            return false;
-        }
-        return headers.keySet().stream().anyMatch(name::equalsIgnoreCase);
-    }
-
     public void applyAuthHeader(HttpRequest.Builder requestBuilder, Configuration configuration)
             throws ApiException, FgaInvalidParameterException {
 
