@@ -367,7 +367,7 @@ Get information about the current store.
 
 [API Documentation](https://openfga.dev/api/service#/Stores/GetStore)
 
-> Requires a client initialized with a storeId
+> Requires a client initialized with a storeId, or a `storeId` set in the options
 
 > Passing `ClientGetStoreOptions` is optional. All fields of `ClientGetStoreOptions` are optional.
 
@@ -384,7 +384,7 @@ Delete a store.
 
 [API Documentation](https://openfga.dev/api/service#/Stores/DeleteStore)
 
-> Requires a client initialized with a storeId
+> Requires a client initialized with a storeId, or a `storeId` set in the options
 
 > Passing `ClientDeleteStoreOptions` is optional. All fields of `ClientDeleteStoreOptions` are optional.
 
