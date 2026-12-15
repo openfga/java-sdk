@@ -31,6 +31,20 @@ class MetricsTest {
     }
 
     @Test
+    void shouldUseTheDefaultTelemetryConfigurationWithoutModifyingTheConfiguration() {
+        // given
+        Configuration configuration = new Configuration();
+        Metrics metrics = new Metrics(configuration);
+
+        // when
+        LongCounter longCounter = metrics.credentialsRequest(1L, Map.of());
+
+        // then
+        assertThat(longCounter).isNotNull();
+        assertThat(configuration.getTelemetryConfiguration()).isNull();
+    }
+
+    @Test
     void shouldGetMeter() {
         // given
         Metrics metrics = new Metrics();
