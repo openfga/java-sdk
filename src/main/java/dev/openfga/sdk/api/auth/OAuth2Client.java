@@ -1,14 +1,16 @@
 package dev.openfga.sdk.api.auth;
 
+import static dev.openfga.sdk.util.StringUtil.isNullOrWhitespace;
+
 import dev.openfga.sdk.api.client.*;
 import dev.openfga.sdk.api.configuration.*;
 import dev.openfga.sdk.errors.ApiException;
 import dev.openfga.sdk.errors.FgaInvalidParameterException;
+import dev.openfga.sdk.telemetry.Attributes;
 import dev.openfga.sdk.telemetry.Telemetry;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -21,6 +23,7 @@ public class OAuth2Client {
     private final CredentialsFlowRequest authRequest;
     private final Configuration config;
     private final Telemetry telemetry;
+    private final String clientId;
 
     /**
      * Initializes a new instance of the {@link OAuth2Client} class
@@ -31,6 +34,7 @@ public class OAuth2Client {
         var clientCredentials = configuration.getCredentials().getClientCredentials();
 
         this.apiClient = apiClient;
+        this.clientId = clientCredentials.getClientId();
         this.authRequest =
                 new CredentialsFlowRequest(clientCredentials.getClientId(), clientCredentials.getClientSecret());
         this.authRequest.setAudience(clientCredentials.getApiAudience());
@@ -88,7 +92,6 @@ public class OAuth2Client {
                         snapshot.set(new AccessToken(token, Instant.now().plusSeconds(response.getExpiresInSeconds())));
                         inFlight.set(null);
                         promise.complete(token);
-                        telemetry.metrics().credentialsRequest(1L, new HashMap<>());
                     }
                 });
             } catch (Exception e) {
@@ -112,10 +115,18 @@ public class OAuth2Client {
                 ApiClient.formRequestBuilder("POST", "", this.authRequest.buildFormRequestBody(), config);
         HttpRequest request = requestBuilder.build();
 
-        return new HttpRequestAttempt<>(
-                        request, "exchangeToken", CredentialsFlowResponse.class, apiClient, config, telemetry)
-                .attemptHttpRequest()
-                .thenApply(ApiResponse::getData);
+        HttpRequestAttempt<CredentialsFlowResponse> attempt = new HttpRequestAttempt<>(
+                request, "exchangeToken", CredentialsFlowResponse.class, apiClient, config, telemetry);
+        if (!isNullOrWhitespace(clientId)) {
+            // The token config has no credentials, so the attempt can't pick the client id up on its own
+            attempt.addTelemetryAttribute(Attributes.FGA_CLIENT_REQUEST_CLIENT_ID, clientId);
+        }
+
+        return attempt.attemptHttpRequest().thenApply(response -> {
+            // Record the token request with the attributes of its HTTP request, e.g. the host and status code
+            telemetry.metrics().credentialsRequest(1L, attempt.getTelemetryAttributes());
+            return response.getData();
+        });
     }
 
     private static String buildApiTokenIssuer(String issuer) throws FgaInvalidParameterException {
