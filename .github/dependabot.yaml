@@ -6,6 +6,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "com.diffplug.spotless"
         versions: [">=8.0.0"]
@@ -20,6 +22,8 @@ updates:
     directory: "/examples/basic-examples"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "com.diffplug.spotless"
         versions: [">=8.0.0"]
@@ -34,6 +38,8 @@ updates:
     directory: "/examples/opentelemetry"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "com.diffplug.spotless"
         versions: [">=8.0.0"]
@@ -48,6 +54,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "gradle/actions/setup-gradle"
         versions: [">= 6.0.0, < 6.1.0"]

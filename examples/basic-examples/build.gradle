@@ -19,7 +19,7 @@ repositories {
 }
 
 ext {
-    jacksonVersion = "3.2.4"
+    jacksonVersion = "3.3.0"
 }
 
 dependencies {
