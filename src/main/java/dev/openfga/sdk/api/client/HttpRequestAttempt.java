@@ -136,6 +136,7 @@ public class HttpRequestAttempt<T> {
             return delayedRetry(retryDelay, retryNumber + 1, throwable);
         } else {
             // Max retries exceeded, fail with the network error
+            recordMetrics(null, retryNumber);
             return CompletableFuture.failedFuture(new ApiException(throwable));
         }
     }
@@ -196,18 +197,34 @@ public class HttpRequestAttempt<T> {
                 }
             }
 
+            recordMetrics(response, retryNumber);
             return CompletableFuture.failedFuture(error);
         }
 
+        recordMetrics(response, retryNumber);
+
+        return deserializeResponse(response)
+                .thenApply(modeledResponse -> new ApiResponse<>(
+                        response.statusCode(), response.headers().map(), response.body(), modeledResponse));
+    }
+
+    /**
+     * Records the metrics of a request that will not be retried, whether it succeeded or failed.
+     *
+     * @param response The last HTTP response, or null if the last attempt failed without one
+     * @param retryNumber The number of retries made
+     */
+    private void recordMetrics(HttpResponse<String> response, int retryNumber) {
         addTelemetryAttributes(Attributes.fromHttpResponse(response, this.configuration.getCredentials()));
 
         if (retryNumber > 0) {
             addTelemetryAttribute(Attributes.HTTP_REQUEST_RESEND_COUNT, String.valueOf(retryNumber));
         }
 
-        if (response.headers()
-                .firstValue(FgaConstants.QUERY_DURATION_HEADER_NAME)
-                .isPresent()) {
+        if (response != null
+                && response.headers()
+                        .firstValue(FgaConstants.QUERY_DURATION_HEADER_NAME)
+                        .isPresent()) {
             String queryDuration = response.headers()
                     .firstValue(FgaConstants.QUERY_DURATION_HEADER_NAME)
                     .orElse(null);
@@ -227,10 +244,6 @@ public class HttpRequestAttempt<T> {
 
         telemetry.metrics().requestDuration(requestDuration, this.getTelemetryAttributes());
         telemetry.metrics().requestCount(1L, this.getTelemetryAttributes());
-
-        return deserializeResponse(response)
-                .thenApply(modeledResponse -> new ApiResponse<>(
-                        response.statusCode(), response.headers().map(), response.body(), modeledResponse));
     }
 
     private CompletableFuture<T> deserializeResponse(HttpResponse<String> response) {

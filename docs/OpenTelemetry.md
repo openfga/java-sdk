@@ -16,6 +16,8 @@ In cases when metrics events are sent, they will not be viewable outside of infr
 | `fga-client.query.duration`      | Histogram | Yes                | Time taken by the FGA server to process and evaluate the request, in milliseconds |
 | `fga-client.credentials.request` | Counter   | Yes                | Total number of new token requests initiated using the Client Credentials flow    |
 
+Request metrics are recorded once per call, after any retries, for both successful and failed requests. If the last attempt received no HTTP response (for example, because the connection failed), `http.response.status_code` is not set.
+
 ### Supported Attributes
 
 | Attribute Name                        | Type   | Enabled by Default | Description                                                                  |
