@@ -803,6 +803,103 @@ class HttpRequestAttemptRetryTest {
     }
 
     @Test
+    void shouldRetryWithZeroMinimumRetryDelayWithoutRetryAfterHeader() throws Exception {
+        // Given - zero is a valid minimumRetryDelay and means "retry immediately"
+        wireMockServer.stubFor(get(urlEqualTo("/test"))
+                .inScenario("zero-delay-scenario")
+                .whenScenarioStateIs("Started")
+                .willReturn(aResponse().withStatus(429).withBody("{\"error\":\"rate limited\"}"))
+                .willSetStateTo("First Retry"));
+
+        wireMockServer.stubFor(get(urlEqualTo("/test"))
+                .inScenario("zero-delay-scenario")
+                .whenScenarioStateIs("First Retry")
+                .willReturn(aResponse().withStatus(200).withBody("")));
+
+        ClientConfiguration zeroDelayConfig = new ClientConfiguration()
+                .apiUrl("http://localhost:" + wireMockServer.port())
+                .maxRetries(3)
+                .minimumRetryDelay(Duration.ZERO);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(java.net.URI.create("http://localhost:" + wireMockServer.port() + "/test"))
+                .GET()
+                .build();
+
+        HttpRequestAttempt<Void> attempt = new HttpRequestAttempt<>(
+                request, "test", Void.class, apiClient, zeroDelayConfig, new Telemetry(zeroDelayConfig));
+
+        // When
+        ApiResponse<Void> response = attempt.attemptHttpRequest().get();
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(200);
+
+        // Verify both requests were made
+        wireMockServer.verify(2, getRequestedFor(urlEqualTo("/test")));
+    }
+
+    @Test
+    void shouldRespectMaxRetriesWithZeroMinimumRetryDelay() throws Exception {
+        // Given - server always responds with 503 and no Retry-After header
+        wireMockServer.stubFor(get(urlEqualTo("/test"))
+                .willReturn(aResponse().withStatus(503).withBody("{\"error\":\"service unavailable\"}")));
+
+        ClientConfiguration zeroDelayConfig = new ClientConfiguration()
+                .apiUrl("http://localhost:" + wireMockServer.port())
+                .maxRetries(3)
+                .minimumRetryDelay(Duration.ZERO);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(java.net.URI.create("http://localhost:" + wireMockServer.port() + "/test"))
+                .GET()
+                .build();
+
+        HttpRequestAttempt<Void> attempt = new HttpRequestAttempt<>(
+                request, "test", Void.class, apiClient, zeroDelayConfig, new Telemetry(zeroDelayConfig));
+
+        // When & Then - the request fails with the server error, not with an IllegalArgumentException
+        ExecutionException exception = assertThrows(
+                ExecutionException.class, () -> attempt.attemptHttpRequest().get());
+
+        assertThat(exception.getCause()).isInstanceOf(FgaError.class);
+        FgaError error = (FgaError) exception.getCause();
+        assertThat(error.getStatusCode()).isEqualTo(503);
+
+        // Verify maxRetries + 1 requests were made (initial + 3 retries)
+        wireMockServer.verify(4, getRequestedFor(urlEqualTo("/test")));
+    }
+
+    @Test
+    void shouldRetryNetworkErrorsWithZeroMinimumRetryDelay() throws Exception {
+        // Given - stop the server to force a network error
+        int serverPort = wireMockServer.port();
+        wireMockServer.stop();
+
+        ClientConfiguration zeroDelayConfig = new ClientConfiguration()
+                .apiUrl("http://localhost:" + serverPort)
+                .maxRetries(2)
+                .minimumRetryDelay(Duration.ZERO);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(java.net.URI.create("http://localhost:" + serverPort + "/test"))
+                .GET()
+                .timeout(Duration.ofMillis(50))
+                .build();
+
+        HttpRequestAttempt<Void> attempt = new HttpRequestAttempt<>(
+                request, "test", Void.class, apiClient, zeroDelayConfig, new Telemetry(zeroDelayConfig));
+
+        // When & Then - the request fails with the network error, not with an IllegalArgumentException
+        ExecutionException exception = assertThrows(
+                ExecutionException.class, () -> attempt.attemptHttpRequest().get());
+
+        assertThat(exception.getCause()).isInstanceOf(ApiException.class);
+        ApiException apiException = (ApiException) exception.getCause();
+        assertThat(apiException.getCause()).isNotNull();
+    }
+
+    @Test
     void shouldRejectNullTelemetry() {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(java.net.URI.create("http://localhost:" + wireMockServer.port() + "/test"))
