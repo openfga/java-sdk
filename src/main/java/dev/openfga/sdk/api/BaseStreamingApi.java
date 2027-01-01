@@ -168,7 +168,14 @@ public abstract class BaseStreamingApi<T> {
             byte[] bodyBytes = jsonSerializer.writeValueAsBytes(body);
             HttpRequest.Builder requestBuilder = ApiClient.requestBuilder(method, path, bodyBytes, configuration);
 
-            apiClient.applyAuthHeader(requestBuilder, configuration);
+            if (!ApiClient.hasHeader(configuration.getDefaultHeaders(), "Authorization")) {
+                apiClient.applyAuthHeader(requestBuilder, configuration);
+            }
+
+            // The per-call headers replace any header of the same name, including Authorization
+            if (configuration.getDefaultHeaders() != null) {
+                configuration.getDefaultHeaders().forEach(requestBuilder::setHeader);
+            }
 
             // Apply request interceptors if any
             var interceptor = apiClient.getRequestInterceptor();
