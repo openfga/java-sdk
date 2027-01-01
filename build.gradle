@@ -55,7 +55,7 @@ jacocoTestReport {
 }
 
 ext {
-    jackson_version = "3.3.0"
+    jackson_version = "3.3.1"
 }
 
 configurations.testRuntimeClasspath {
@@ -63,7 +63,7 @@ configurations.testRuntimeClasspath {
     // WireMock 3.x hasn't backported the fix — only the 4.x beta line has.
     // We force the core jar only; handlebars-helpers cannot be forced to 4.5.2 because
     // NumberHelper moved packages between versions, which breaks WireMock at runtime.
-    resolutionStrategy.force 'com.github.jknack:handlebars:4.6.0'
+    resolutionStrategy.force 'com.github.jknack:handlebars:4.6.1'
 }
 
 dependencies {
@@ -76,7 +76,7 @@ dependencies {
     implementation "tools.jackson.core:jackson-databind"
 
     // ---- OpenTelemetry ----
-    api platform("io.opentelemetry:opentelemetry-bom:1.68.0")
+    api platform("io.opentelemetry:opentelemetry-bom:1.69.1")
     api "io.opentelemetry:opentelemetry-api"
 }
 
@@ -88,9 +88,9 @@ testing {
                 implementation 'org.assertj:assertj-core:3.27.7'
                 implementation 'org.mockito:mockito-core:5.25.0'
                 implementation 'org.junit.jupiter:junit-jupiter:5.14.5'
-                implementation 'org.wiremock:wiremock:3.13.2'
-                implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.0'
-                implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0'
+                implementation 'org.wiremock:wiremock:3.13.3'
+                implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.1'
+                implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1'
 
                 runtimeOnly 'org.junit.platform:junit-platform-launcher'
 
