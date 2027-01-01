@@ -367,7 +367,7 @@ Get information about the current store.
 
 [API Documentation](https://openfga.dev/api/service#/Stores/GetStore)
 
-> Requires a client initialized with a storeId
+> Requires a client initialized with a storeId, or a `storeId` set in the options
 
 > Passing `ClientGetStoreOptions` is optional. All fields of `ClientGetStoreOptions` are optional.
 
@@ -384,7 +384,7 @@ Delete a store.
 
 [API Documentation](https://openfga.dev/api/service#/Stores/DeleteStore)
 
-> Requires a client initialized with a storeId
+> Requires a client initialized with a storeId, or a `storeId` set in the options
 
 > Passing `ClientDeleteStoreOptions` is optional. All fields of `ClientDeleteStoreOptions` are optional.
 
@@ -738,7 +738,11 @@ var request = new ClientCheckRequest()
 var options = new ClientCheckOptions()
     .additionalHeaders(Map.of("Some-Http-Header", "Some value"))
     // You can rely on the model id set in the configuration or override it for this specific request
-    .authorizationModelId("01GXSA8YR785C4FYS3C0RTG7B1");
+    .authorizationModelId("01GXSA8YR785C4FYS3C0RTG7B1")
+    // You can rely on the store id set in the configuration or override it for this specific request,
+    // e.g. to use one client for several stores. Every method that works on a store has this option.
+    // The model id from the configuration is still sent when you only override the store, so set it here too.
+    .storeId("01YCP46JKYM8FJCQ37NMBYHE5X");
 
 var response = fgaClient.check(request, options).get();
 // response.getAllowed() = true
