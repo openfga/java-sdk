@@ -103,6 +103,15 @@ class AttributesTest {
     }
 
     @Test
+    void shouldPrepareEmptyAttributesForANullConfiguration() {
+        Map<Attribute, String> attributes = Map.of(Attributes.FGA_CLIENT_REQUEST_CLIENT_ID, "client-id-value");
+
+        // a null literal must still resolve to the public Configuration overload
+        assertThat(Attributes.prepare(attributes, Histograms.QUERY_DURATION, null))
+                .isEqualTo(io.opentelemetry.api.common.Attributes.empty());
+    }
+
+    @Test
     void shouldConvertAttributesFromApiResponse() {
         // given
         ApiResponse<?> response = mock(ApiResponse.class);
